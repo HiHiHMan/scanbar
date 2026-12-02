@@ -2,6 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const fileInput = $('transferImportFile');
+const fileName = $('transferImportFileName');
 const importButton = $('transferImportButton');
 const refreshButton = $('refreshTransferRecords');
 const status = $('transferImportStatus');
@@ -75,7 +76,9 @@ async function loadRecords() {
 fileInput.addEventListener('change', () => {
   const file = fileInput.files && fileInput.files[0];
   importButton.disabled = !file;
-  showStatus(file ? 'เลือกไฟล์: ' + file.name + ' — กด Import เพื่อนำเข้า' : 'เลือกไฟล์ CSV หรือ XLSX เพื่อเริ่มนำเข้า');
+  fileName.textContent = file ? file.name : 'ยังไม่ได้เลือกไฟล์';
+  fileName.title = file ? file.name : '';
+  showStatus(file ? 'พร้อมนำเข้าไฟล์ที่เลือก' : 'เลือกไฟล์ CSV หรือ XLSX เพื่อเริ่มนำเข้า');
 });
 importButton.addEventListener('click', async () => {
   const file = fileInput.files && fileInput.files[0];
@@ -94,6 +97,8 @@ importButton.addEventListener('click', async () => {
     await loadRecords();
     showStatus('นำเข้าสำเร็จ ' + result.inserted + ' รายการ', 'success');
     fileInput.value = '';
+    fileName.textContent = 'ยังไม่ได้เลือกไฟล์';
+    fileName.title = '';
   } catch (error) {
     showStatus('นำเข้าไม่สำเร็จ: ' + error.message, 'error');
   } finally {

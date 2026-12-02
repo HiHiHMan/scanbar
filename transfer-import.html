@@ -16,13 +16,13 @@
     <section class="intro">
       <div>
         <h1>Import Label งานโอน</h1>
-        <div class="muted">นำเข้าข้อมูล CSV / XLSX และแสดงข้อมูล 30 รายการจากตาราง Tbl_LabelTransfer_Prints</div>
+        <div class="muted">รองรับไฟล์ CSV / XLSX</div>
       </div>
     </section>
     <section class="transfer-import-panel">
       <h2>นำเข้าข้อมูล</h2>
       <div class="transfer-import-controls">
-        <input id="transferImportFile" type="file" accept=".csv,.xlsx">
+        <label class="transfer-file-picker" for="transferImportFile"><span class="transfer-file-picker-icon" aria-hidden="true">↑</span><span>เลือกไฟล์</span></label><span id="transferImportFileName" class="transfer-file-name">ยังไม่ได้เลือกไฟล์</span><input id="transferImportFile" class="transfer-import-native-file" type="file" accept=".csv,.xlsx">
         <button id="transferImportButton" type="button" disabled>Import</button>
         <button id="refreshTransferRecords" type="button" class="secondary">โหลดข้อมูลใหม่</button>
       </div>
@@ -41,6 +41,6 @@
     <footer class="foot"><span class="footer-brand">BarLabel</span></footer>
   </main>
   <script src="./js/dot-background.js" defer></script>
-  <script src="./js/transfer-import.js?v=20261202-2" defer></script>
+  <script src="./js/transfer-import.js?v=20261202-3" defer></script>
 </body>
 </html>
