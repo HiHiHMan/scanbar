@@ -43,7 +43,8 @@
       size2: Label.valueOf(row, ['PSize2']),
       size3: Label.valueOf(row, ['PSize3']),
       description: Label.field(row, ['Description']),
-      barcode: Label.valueOf(row, ['BarcodeNo', 'Barcode'])
+      barcode: Label.valueOf(row, ['BarcodeNo', 'Barcode']),
+      createAt: Label.valueOf(row, ['CreateAt'])
     };
     },
 
@@ -116,19 +117,18 @@
     preview.appendChild(barcodeNumberLine);
     }
 
+    const footer = document.createElement('div');
+    footer.className = 'label-footer';
+    const createAt = document.createElement('span');
+    createAt.textContent = data.createAt || '—';
+    footer.appendChild(createAt);
     if (isLoadingStyle) {
-      const footer = document.createElement('div');
-      footer.className = 'label-footer';
-      const date = document.createElement('span');
-      const today = new Date();
-      date.textContent = [today.getDate(), today.getMonth() + 1, today.getFullYear()]
-        .map(part => String(part).padStart(2, '0')).join('/');
       const runNumber = document.createElement('span');
       runNumber.className = 'run-number';
       runNumber.textContent = '1/1';
-      footer.append(date, runNumber);
-      preview.appendChild(footer);
+      footer.appendChild(runNumber);
     }
+    preview.appendChild(footer);
 
     return preview;
     },
