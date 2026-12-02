@@ -330,6 +330,7 @@
       });
     });
     Print.updatePrintSelectionUI();
+    const transferTab = boxTabs.querySelector('[data-transfer-tab="true"]');
     boxTabs.replaceChildren();
     boxes.forEach((items, boxIndex) => {
       const tab = document.createElement('button');
@@ -341,6 +342,7 @@
       tab.addEventListener('click', () => { activeBox = boxIndex; Boxes.renderBoxes(); });
       boxTabs.appendChild(tab);
     });
+    if (transferTab) boxTabs.appendChild(transferTab);
 
     }
   };
