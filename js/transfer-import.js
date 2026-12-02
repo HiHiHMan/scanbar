@@ -40,12 +40,21 @@ function renderRecords(records) {
     ['ProductID', 'Description', 'Wh', 'Location', 'Qty', 'ImportDate'].forEach(key => {
       const td = document.createElement('td');
       if (key === 'ImportDate' && record[key]) {
-        const date = new Date(record[key]);
-        td.textContent = new Intl.DateTimeFormat('th-TH', {
-          year: 'numeric', month: '2-digit', day: '2-digit',
-          hour: '2-digit', minute: '2-digit', second: '2-digit',
-          hour12: false, timeZone: 'Asia/Bangkok'
-        }).format(date);
+        const value = String(record[key]);
+        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/);
+        if (match) {
+          const date = new Date(Date.UTC(
+            Number(match[1]), Number(match[2]) - 1, Number(match[3]),
+            Number(match[4]), Number(match[5]), Number(match[6])
+          ));
+          td.textContent = new Intl.DateTimeFormat('th-TH', {
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            hour12: false, timeZone: 'UTC'
+          }).format(date);
+        } else {
+          td.textContent = value;
+        }
         td.className = 'import-date-cell';
       } else {
         td.textContent = record[key] == null ? '' : String(record[key]);
