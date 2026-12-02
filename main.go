@@ -448,6 +448,22 @@ func (a *app) labelPrintList(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusInternalServerError, apiError{Error: "failed to read a saved Box item"})
 			return
 		}
+
+		// Return CreateAt as a date-only string so JSON timezone conversion
+		// cannot shift the SQL Server calendar date in the browser.
+		switch value := createdAt.(type) {
+		case time.Time:
+			createdAt = value.Format("2006-01-02")
+		case string:
+			if len(value) >= 10 {
+				createdAt = value[:10]
+			}
+		case []byte:
+			if len(value) >= 10 {
+				createdAt = string(value[:10])
+			}
+		}
+
 		data = append(data, map[string]any{
 			"Barcode": barcode.String, "Category": category.String, "CreateAt": createdAt,
 			"ProductID": productID.String, "Description": description.String, "BarcodeNo": barcodeNo.String,
