@@ -203,7 +203,17 @@
         else throw error;
       }
       if (requestId !== state.request) return;
-      if (payload) state.data = Array.isArray(payload.data) ? payload.data : [];
+      if (payload) {
+        const now = new Date();
+        const sqlDate = [
+          now.getFullYear(),
+          String(now.getMonth() + 1).padStart(2, '0'),
+          String(now.getDate()).padStart(2, '0')
+        ].join('-');
+        state.data = Array.isArray(payload.data)
+          ? payload.data.map(row => ({ ...row, CreateAt: sqlDate }))
+          : [];
+      }
       Search.renderSearchResults(boxIndex);
       count.textContent = 'Box ' + (boxIndex + 1) + ': ผลการค้นหา ' + state.data.length.toLocaleString() + ' รายการ';
       updated.textContent = 'ค้นหา Product ID: ' + productID + ' · ' + new Date().toLocaleString('th-TH');
