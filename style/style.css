@@ -1551,7 +1551,7 @@ input[type=search] {
 .box-items .transfer-label-name { font-size: 8px; }
  .box-items .transfer-label-name strong { font-weight: 600; }
 .box-items .transfer-label-quantity { text-align: center; font-size: 8px; }
-.box-items .transfer-label-quantity strong { font-size: inherit; }
+.box-items .transfer-label-quantity strong { font-size: 10px; }
 .box-items .transfer-label-footer { margin-top: 0; text-align: center; font-size: 8px; font-weight: 600; }
 .box-items .transfer-label-footer strong { font-size: inherit !important; font-weight: inherit; }
 @media print {
@@ -1580,7 +1580,7 @@ input[type=search] {
   #transferPrintRoot .transfer-label-code strong { font-size: inherit !important; }
   #transferPrintRoot .transfer-label-name { font-size: 9pt !important; font-weight: 600 !important; }
   #transferPrintRoot .transfer-label-quantity { font-size: 9pt !important; font-weight: 600 !important; }
-  #transferPrintRoot .transfer-label-quantity strong { font-size: inherit !important; }
+  #transferPrintRoot .transfer-label-quantity strong { font-size: 11pt !important; }
   #transferPrintRoot .transfer-label-footer { font-size: 9pt !important; font-weight: 600 !important; }
   #transferPrintRoot .transfer-label-footer strong { font-size: inherit !important; font-weight: inherit !important; }
 }
