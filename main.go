@@ -305,10 +305,6 @@ func (a *app) labels(w http.ResponseWriter, r *http.Request) {
 func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 	productID := strings.TrimSpace(r.URL.Query().Get("productID"))
 	category := strings.TrimSpace(r.URL.Query().Get("category"))
-	iDate := ""
-	if category == "Label งานโอน" {
-		iDate = time.Now().Format("2006-01-02")
-	}
 	if productID == "" {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "productID query parameter is required"})
 		return
@@ -318,11 +314,10 @@ func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	rows, err := a.db.QueryContext(ctx,
-		"EXEC [dbo].[Label_prints] @Action = @p1, @ProductID = @p2, @Category = @p3, @IDate = @p4",
+		"EXEC [dbo].[Label_prints] @Action = @p1, @ProductID = @p2, @Category = @p3",
 		"searchlabels",
 		productID,
 		nullableString(category),
-		nullableString(iDate),
 	)
 	if err != nil {
 		log.Printf("search labels by productID failed: %v", err)
@@ -378,14 +373,12 @@ func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) transferLabelPrintList(w http.ResponseWriter, r *http.Request) {
-	iDate := time.Now().Format("2006-01-02")
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
 	rows, err := a.db.QueryContext(ctx,
-		"EXEC [dbo].[Label_prints] @Action = @p1, @IDate = @p2",
+		"EXEC [dbo].[Label_prints] @Action = @p1",
 		"getprintlistTransfer",
-		iDate,
 	)
 	if err != nil {
 		log.Printf("read transfer label print list failed: %v", err)
@@ -637,7 +630,6 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 	req.Barcode = strings.TrimSpace(req.Barcode)
 	req.Category = strings.TrimSpace(req.Category)
 	req.ProductID = strings.TrimSpace(req.ProductID)
-	req.IDate = time.Now().Format("2006-01-02")
 	if req.Category != "Label งานโอน" {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "category must be Label งานโอน"})
 		return
@@ -662,8 +654,8 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 		action = "delete"
 	}
 	_, err := a.db.ExecContext(ctx,
-		"EXEC [dbo].[Label_prints] @Action = @p1, @Category = @p2, @IDate = @p3, @ProductID = @p4",
-		action, req.Category, req.IDate, nullableString(req.ProductID),
+		"EXEC [dbo].[Label_prints] @Action = @p1, @Category = @p2, @ProductID = @p3",
+		action, req.Category, nullableString(req.ProductID),
 	)
 	if err != nil {
 		log.Printf("Label งานโอน action %q failed: %v", req.Action, err)
@@ -671,7 +663,7 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status": "success", "action": req.Action, "productID": req.ProductID, "category": req.Category, "iDate": req.IDate,
+		"status": "success", "action": req.Action, "productID": req.ProductID, "category": req.Category,
 	})
 }
 
