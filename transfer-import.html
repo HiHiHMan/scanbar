@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import Label งานโอน | BarLabel</title>
+  <link rel="stylesheet" href="./style/style.css?v=20261202-17">
+</head>
+<body class="transfer-import-page">
+  <canvas id="dotCanvas" aria-hidden="true"></canvas>
+  <header class="topbar">
+    <div class="brand">BarLabel <span class="status">LABEL STUDIO</span></div>
+    <a class="transfer-import-back" href="/">กลับหน้าหลัก</a>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <h1>Import Label งานโอน</h1>
+        <div class="muted">นำเข้าข้อมูล CSV / XLSX และแสดงข้อมูลจาก Tbl_LabelTransfer_Prints ล่าสุด 30 รายการ</div>
+      </div>
+    </section>
+    <section class="transfer-import-panel">
+      <h2>นำเข้าข้อมูล</h2>
+      <div class="transfer-import-controls">
+        <input id="transferImportFile" type="file" accept=".csv,.xlsx">
+        <button id="transferImportButton" type="button" disabled>Import</button>
+        <button id="refreshTransferRecords" type="button" class="secondary">โหลดข้อมูลใหม่</button>
+      </div>
+      <p id="transferImportStatus" class="transfer-import-status" role="status" aria-live="polite">เลือกไฟล์ CSV หรือ XLSX เพื่อเริ่มนำเข้า</p>
+      <div class="section-heading">
+        <h2>ข้อมูลในตาราง</h2>
+      </div>
+      <p id="transferRecordCount" class="transfer-import-count">กำลังโหลดข้อมูล…</p>
+      <div class="table-wrap">
+        <table class="results-table transfer-import-table">
+          <thead><tr><th>Product ID</th><th>Description</th><th>Wh</th><th>Location</th><th>Qty</th></tr></thead>
+          <tbody id="transferRecordsBody"><tr><td colspan="5" class="table-message">กำลังโหลดข้อมูล…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <footer class="foot"><span class="footer-brand">BarLabel</span></footer>
+  </main>
+  <script src="./js/dot-background.js" defer></script>
+  <script src="./js/transfer-import.js?v=20261202-1" defer></script>
+</body>
+</html>
