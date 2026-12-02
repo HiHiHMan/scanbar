@@ -242,7 +242,7 @@
       if (!items.length) {
         const empty = document.createElement('div');
         empty.className = 'empty';
-        empty.textContent = 'ยังไม่มีรายการใน Box ' + number;
+        empty.textContent = 'ยังไม่มีรายการ';
         container.appendChild(empty);
         return;
       }
