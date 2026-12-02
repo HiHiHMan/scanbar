@@ -1584,3 +1584,42 @@ input[type=search] {
   #transferPrintRoot .transfer-label-footer { font-size: 10pt !important; font-weight: 600 !important; }
   #transferPrintRoot .transfer-label-footer strong { font-size: inherit !important; font-weight: inherit !important; }
 }
+
+
+/* Label งานโอน: separate import page */
+.box-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.transfer-import-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid #e5cdbb;
+  border-radius: 8px;
+  background: #fff8f1;
+  color: #98482f;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.transfer-import-link:hover { background: #f5e6d9; }
+.transfer-import-page .intro { align-items: center; }
+.transfer-import-panel { background: #fff; border: 1px solid #e0e6ef; border-radius: 16px; padding: clamp(16px, 2.5vw, 26px); box-shadow: 0 5px 20px #15264b08; }
+.transfer-import-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.transfer-import-controls input[type="file"] { flex: 1 1 260px; min-width: 220px; max-width: 460px; padding: 9px; border: 1px solid #ddc5b4; border-radius: 9px; background: #fffdf9; font: inherit; }
+.transfer-import-status { min-height: 24px; margin: 0 0 16px; color: #748097; font-size: 13px; }
+.transfer-import-status[data-state="success"] { color: #24684f; }
+.transfer-import-status[data-state="error"] { color: #b42318; }
+.transfer-import-table { min-width: 760px; }
+.transfer-import-count { margin: 0 0 10px; color: #748097; font-size: 13px; }
+.transfer-import-back { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 9px 14px; border-radius: 10px; border: 1px solid #e5cdbb; background: #fffdf9; color: #674b3e; text-decoration: none; font-weight: 700; }
+@media (max-width: 640px) {
+  .transfer-import-controls { align-items: stretch; }
+  .transfer-import-controls input[type="file"] { flex-basis: 100%; max-width: none; }
+  .transfer-import-controls button { width: 100%; }
+}
