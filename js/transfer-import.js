@@ -73,12 +73,36 @@ async function loadRecords() {
     refreshButton.disabled = false;
   }
 }
-fileInput.addEventListener('change', () => {
+function syncSelectedFile() {
   const file = fileInput.files && fileInput.files[0];
   importButton.disabled = !file;
-  fileName.textContent = file ? file.name : 'ยังไม่ได้เลือกไฟล์';
+  importButton.classList.toggle('is-ready', Boolean(file));
+  fileName.textContent = file ? file.name : 'ยังไม่ได้เลือกไฟล์ · วางไฟล์ได้';
   fileName.title = file ? file.name : '';
-  showStatus(file ? 'พร้อมนำเข้าไฟล์ที่เลือก' : 'เลือกไฟล์ CSV หรือ XLSX เพื่อเริ่มนำเข้า');
+  showStatus(file ? 'พร้อมนำเข้า: ' + file.name : 'เลือกหรือวางไฟล์ CSV / XLSX เพื่อเริ่มนำเข้า', file ? 'ready' : '');
+}
+fileInput.addEventListener('change', syncSelectedFile);
+
+const dropZone = $('transferFileDropZone');
+['dragenter', 'dragover'].forEach(eventName => {
+  dropZone.addEventListener(eventName, event => {
+    event.preventDefault();
+    if (!fileInput.disabled) dropZone.classList.add('is-dragover');
+  });
+});
+['dragleave', 'dragend'].forEach(eventName => {
+  dropZone.addEventListener(eventName, () => dropZone.classList.remove('is-dragover'));
+});
+dropZone.addEventListener('drop', event => {
+  event.preventDefault();
+  dropZone.classList.remove('is-dragover');
+  if (fileInput.disabled) return;
+  const droppedFile = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+  if (!droppedFile) return;
+  const transfer = new DataTransfer();
+  transfer.items.add(droppedFile);
+  fileInput.files = transfer.files;
+  syncSelectedFile();
 });
 importButton.addEventListener('click', async () => {
   const file = fileInput.files && fileInput.files[0];
@@ -87,6 +111,7 @@ importButton.addEventListener('click', async () => {
     return;
   }
   importButton.disabled = true;
+  importButton.classList.remove('is-ready');
   fileInput.disabled = true;
   refreshButton.disabled = true;
   showStatus('กำลังนำเข้า ' + file.name + '…');
@@ -97,13 +122,15 @@ importButton.addEventListener('click', async () => {
     await loadRecords();
     showStatus('นำเข้าสำเร็จ ' + result.inserted + ' รายการ', 'success');
     fileInput.value = '';
-    fileName.textContent = 'ยังไม่ได้เลือกไฟล์';
+    fileName.textContent = 'ยังไม่ได้เลือกไฟล์ · วางไฟล์ได้';
     fileName.title = '';
+    importButton.classList.remove('is-ready');
   } catch (error) {
     showStatus('นำเข้าไม่สำเร็จ: ' + error.message, 'error');
   } finally {
     fileInput.disabled = false;
     importButton.disabled = !fileInput.files || !fileInput.files.length;
+    importButton.classList.toggle('is-ready', Boolean(fileInput.files && fileInput.files.length));
     refreshButton.disabled = false;
   }
 });
