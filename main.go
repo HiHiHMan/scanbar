@@ -545,7 +545,8 @@ func (a *app) transferImportRecords(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	rows, err := a.db.QueryContext(ctx, `SELECT TOP (30)
-		[ProductID], [Description], [Wh], [Location], [Qty], [ImportDate]
+		[ProductID], [Description], [Wh], [Location], [Qty],
+		CONVERT(VARCHAR(23), [ImportDate], 121) AS [ImportDate]
 		FROM [Inventory].[dbo].[Tbl_LabelTransfer_Prints]
 		ORDER BY [ImportDate] DESC`)
 	if err != nil {
@@ -558,7 +559,7 @@ func (a *app) transferImportRecords(w http.ResponseWriter, r *http.Request) {
 	data := make([]map[string]any, 0, 30)
 	for rows.Next() {
 		var productID, description, wh, location, qty sql.NullString
-		var importDate sql.NullTime
+		var importDate sql.NullString
 		if err := rows.Scan(&productID, &description, &wh, &location, &qty, &importDate); err != nil {
 			log.Printf("scan transfer import record failed: %v", err)
 			writeJSON(w, http.StatusInternalServerError, apiError{Error: "อ่านข้อมูลรายการไม่สำเร็จ"})
@@ -570,7 +571,7 @@ func (a *app) transferImportRecords(w http.ResponseWriter, r *http.Request) {
 			"Wh": wh.String,
 			"Location": location.String,
 			"Qty": qty.String,
-			"ImportDate": func() any { if importDate.Valid { return importDate.Time }; return nil }(),
+			"ImportDate": nullableString(importDate.String),
 		})
 	}
 	if err := rows.Err(); err != nil {
