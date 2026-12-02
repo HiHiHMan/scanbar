@@ -2,7 +2,7 @@
 'use strict';
 const CATEGORY='Label งานโอน', tabs=document.getElementById('boxTabs'), grid=document.querySelector('.boxes-grid');
 const iconPaths={
-box:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M3 7l9-4 9 4M12 3v18"/>',
+box:'<path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9"></path>'',
 printer:'<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/>',
 layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
 trash:'<path d="M3 6h18M8 6V4h8v2m3 0-1 15H6L5 6m4 4v7m6-7v7"/>',
