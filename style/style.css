@@ -352,7 +352,7 @@ input[type=search] {
   border-radius: 8px;
 }
 
-#searchButton1, #searchButton2, #searchButton3 {
+#searchButton1, #searchButton2, #searchButton3, #searchButton4 {
   min-width: 100px;
   background: linear-gradient(135deg, #bd6842 0%, #98482f 100%);
 }
@@ -361,7 +361,7 @@ input[type=search] {
   background: linear-gradient(135deg, #fffdf9 0%, #f2e7dc 100%);
 }
 
-#search1, #search2, #search3 {
+#search1, #search2, #search3, #search4 {
   min-height: 44px;
   border: 2px solid #cad6e8;
   border-radius: 11px;
