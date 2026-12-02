@@ -224,9 +224,8 @@
     }
     try {
       await Api.updatePrintList({ action: 'insert', barcode, category: boxNames[boxIndex] });
-      boxes[boxIndex].push(row);
-      Boxes.renderBoxes();
-      Search.renderSearchResults(boxIndex);
+      const loaded = await PrintList.loadPrintList();
+      if (!loaded) return;
       updated.textContent = 'เพิ่ม Barcode เข้า Box ' + (boxIndex + 1) + ' แล้ว';
     } catch (error) {
       updated.textContent = 'เพิ่มรายการไม่สำเร็จ: ' + error.message;
@@ -515,8 +514,10 @@
         Boxes.renderBoxes();
         boxSearches.forEach((_, index) => Search.renderSearchResults(index));
         updated.textContent = 'โหลดรายการจากฐานข้อมูลแล้ว';
+        return true;
       } catch (error) {
         updated.textContent = 'โหลดรายการ Box ไม่สำเร็จ: ' + error.message;
+        return false;
       }
     },
 
