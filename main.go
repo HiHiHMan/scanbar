@@ -534,8 +534,9 @@ func (a *app) transferImportRecords(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	rows, err := a.db.QueryContext(ctx, `SELECT TOP (30)
-		[ProductID], [Description], [Wh], [Location], [Qty]
-		FROM [Inventory].[dbo].[Tbl_LabelTransfer_Prints]`)
+		[ProductID], [Description], [Wh], [Location], [Qty], [ImportDate]
+		FROM [Inventory].[dbo].[Tbl_LabelTransfer_Prints]
+		ORDER BY [ImportDate] DESC`)
 	if err != nil {
 		log.Printf("read transfer import records failed: %v", err)
 		writeJSON(w, http.StatusInternalServerError, apiError{Error: "อ่านข้อมูลจาก Tbl_LabelTransfer_Prints ไม่สำเร็จ"})
@@ -546,7 +547,8 @@ func (a *app) transferImportRecords(w http.ResponseWriter, r *http.Request) {
 	data := make([]map[string]any, 0, 30)
 	for rows.Next() {
 		var productID, description, wh, location, qty sql.NullString
-		if err := rows.Scan(&productID, &description, &wh, &location, &qty); err != nil {
+		var importDate sql.NullTime
+		if err := rows.Scan(&productID, &description, &wh, &location, &qty, &importDate); err != nil {
 			log.Printf("scan transfer import record failed: %v", err)
 			writeJSON(w, http.StatusInternalServerError, apiError{Error: "อ่านข้อมูลรายการไม่สำเร็จ"})
 			return
@@ -557,6 +559,7 @@ func (a *app) transferImportRecords(w http.ResponseWriter, r *http.Request) {
 			"Wh": wh.String,
 			"Location": location.String,
 			"Qty": qty.String,
+			"ImportDate": func() any { if importDate.Valid { return importDate.Time }; return nil }(),
 		})
 	}
 	if err := rows.Err(); err != nil {
@@ -718,9 +721,10 @@ func (a *app) importTransferLabels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	importDate := time.Now()
 	stmt, err := tx.PrepareContext(ctx, `INSERT INTO [Inventory].[dbo].[Tbl_LabelTransfer_Prints]
-		([ProductID], [Description], [Wh], [Location], [Qty])
-		VALUES (@p1, @p2, @p3, @p4, @p5)`)
+		([ProductID], [Description], [Wh], [Location], [Qty], [ImportDate])
+		VALUES (@p1, @p2, @p3, @p4, @p5, @p6)`)
 	if err != nil {
 		log.Printf("prepare transfer import failed: %v", err)
 		writeJSON(w, http.StatusInternalServerError, apiError{Error: "เตรียมคำสั่งบันทึกข้อมูลไม่สำเร็จ"})
@@ -728,7 +732,7 @@ func (a *app) importTransferLabels(w http.ResponseWriter, r *http.Request) {
 	}
 	defer stmt.Close()
 	for i, row := range rows {
-		if _, err := stmt.ExecContext(ctx, row.ProductID, row.Description, row.Wh, row.Location, row.Qty); err != nil {
+		if _, err := stmt.ExecContext(ctx, row.ProductID, row.Description, row.Wh, row.Location, row.Qty, importDate); err != nil {
 			log.Printf("transfer import row %d failed: %v", i+2, err)
 			writeJSON(w, http.StatusInternalServerError, apiError{Error: fmt.Sprintf("บันทึกข้อมูลแถวที่ %d ไม่สำเร็จ", i+2)})
 			return

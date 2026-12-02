@@ -16,7 +16,7 @@ function showTableMessage(message, isError = false) {
   tbody.replaceChildren();
   const tr = document.createElement('tr');
   const td = document.createElement('td');
-  td.colSpan = 5;
+  td.colSpan = 6;
   td.className = 'table-message' + (isError ? ' error' : '');
   td.textContent = message;
   tr.appendChild(td);
@@ -36,9 +36,19 @@ function renderRecords(records) {
   }
   records.forEach(record => {
     const tr = document.createElement('tr');
-    ['ProductID', 'Description', 'Wh', 'Location', 'Qty'].forEach(key => {
+    ['ProductID', 'Description', 'Wh', 'Location', 'Qty', 'ImportDate'].forEach(key => {
       const td = document.createElement('td');
-      td.textContent = record[key] == null ? '' : String(record[key]);
+      if (key === 'ImportDate' && record[key]) {
+        const date = new Date(record[key]);
+        td.textContent = new Intl.DateTimeFormat('th-TH', {
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: false, timeZone: 'Asia/Bangkok'
+        }).format(date);
+        td.className = 'import-date-cell';
+      } else {
+        td.textContent = record[key] == null ? '' : String(record[key]);
+      }
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
