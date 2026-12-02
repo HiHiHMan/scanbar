@@ -1520,15 +1520,16 @@ input[type=search] {
 .box-items .transfer-label-preview {
   aspect-ratio: 3 / 2;
   min-height: 0;
-  padding: 3.5% 5%;
+  padding: 2.5% 5%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: stretch;
-  gap: 3px;
+  gap: 2px;
   color: #111;
   background: #fff;
   font-family: Arial, "Tahoma", sans-serif;
+  font-weight: 600;
   text-align: left;
   overflow: hidden;
 }
@@ -1538,19 +1539,20 @@ input[type=search] {
 .box-items .transfer-label-quantity,
 .box-items .transfer-label-footer {
   width: 100%;
-  line-height: 1.2;
+  line-height: 1.1;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .box-items .transfer-label-top { display:flex; align-items:baseline; gap: 7px; font-size: 16px; }
 .box-items .transfer-label-top strong { font-size: 19px; white-space: nowrap; }
 .box-items .transfer-label-date { font-weight: 700; white-space: nowrap; }
-.box-items .transfer-label-code { font-size: 17px; }
-.box-items .transfer-label-code strong { font-size: 20px; }
+.box-items .transfer-label-code { font-size: 17px; font-weight: 600; }
+.box-items .transfer-label-code strong { font-size: 20px; font-weight: 600; }
 .box-items .transfer-label-name { font-size: 14px; }
-.box-items .transfer-label-name strong { font-weight: 700; }
+ .box-items .transfer-label-name strong { font-weight: 600; }
 .box-items .transfer-label-quantity { text-align: center; font-size: 17px; }
 .box-items .transfer-label-quantity strong { font-size: 20px; }
-.box-items .transfer-label-footer { margin-top: auto; text-align: center; font-size: 17px; font-weight: 700; }
+.box-items .transfer-label-footer { margin-top: auto; text-align: center; font-size: 17px; font-weight: 600; }
 @media print {
   #transferPrintRoot .transfer-label-preview {
     box-sizing: border-box !important;
@@ -1558,24 +1560,25 @@ input[type=search] {
     height: 50.8mm !important;
     min-height: 0 !important;
     max-height: 50.8mm !important;
-    padding: 3.5mm 4mm !important;
+    padding: 2.5mm 4mm !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
     align-items: stretch !important;
-    gap: 1mm !important;
+    gap: 0.8mm !important;
     color: #000 !important;
     background: #fff !important;
     font-family: Arial, "Tahoma", sans-serif !important;
+    font-weight: 600 !important;
     text-align: left !important;
     overflow: hidden !important;
   }
-  #transferPrintRoot .transfer-label-top { font-size: 15pt !important; }
+  #transferPrintRoot .transfer-label-top { font-size: 15pt !important; font-weight: 600 !important; }
   #transferPrintRoot .transfer-label-top strong { font-size: 17pt !important; }
-  #transferPrintRoot .transfer-label-code { font-size: 15pt !important; }
+  #transferPrintRoot .transfer-label-code { font-size: 15pt !important; font-weight: 600 !important; }
   #transferPrintRoot .transfer-label-code strong { font-size: 18pt !important; }
-  #transferPrintRoot .transfer-label-name { font-size: 12pt !important; }
-  #transferPrintRoot .transfer-label-quantity { font-size: 15pt !important; }
+  #transferPrintRoot .transfer-label-name { font-size: 12pt !important; font-weight: 600 !important; }
+  #transferPrintRoot .transfer-label-quantity { font-size: 15pt !important; font-weight: 600 !important; }
   #transferPrintRoot .transfer-label-quantity strong { font-size: 18pt !important; }
-  #transferPrintRoot .transfer-label-footer { font-size: 15pt !important; }
+  #transferPrintRoot .transfer-label-footer { font-size: 15pt !important; font-weight: 600 !important; }
 }
