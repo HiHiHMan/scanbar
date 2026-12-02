@@ -1623,3 +1623,66 @@ input[type=search] {
   .transfer-import-controls input[type="file"] { flex-basis: 100%; max-width: none; }
   .transfer-import-controls button { width: 100%; }
 }
+
+
+/* Transfer import: custom file picker */
+.transfer-import-page .transfer-import-controls {
+  gap: 12px;
+}
+.transfer-import-native-file {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.transfer-file-picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 17px;
+  border: 1px solid #d8b89f;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffaf5 0%, #f8eee5 100%);
+  color: #874b30;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.transfer-file-picker:hover {
+  border-color: #bd8968;
+  background: #f7e9dc;
+}
+.transfer-file-picker:active { transform: translateY(1px); }
+.transfer-import-native-file:focus-visible + * { outline: 2px solid #bd8968; outline-offset: 3px; }
+.transfer-file-picker-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #f0dfd1;
+  font-size: 16px;
+  line-height: 1;
+}
+.transfer-file-name {
+  min-width: 150px;
+  max-width: min(360px, 100%);
+  overflow: hidden;
+  color: #687386;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .transfer-file-picker { width: 100%; }
+  .transfer-file-name { max-width: 100%; }
+}
