@@ -1544,15 +1544,15 @@ input[type=search] {
   overflow-wrap: anywhere;
 }
 .box-items .transfer-label-top { display:flex; align-items:baseline; gap: 7px; font-size: 12px; }
-.box-items .transfer-label-top strong { font-size: 17px; white-space: nowrap; }
+.box-items .transfer-label-top strong { font-size: inherit; white-space: nowrap; }
 .box-items .transfer-label-date { font-weight: 700; white-space: nowrap; }
-.box-items .transfer-label-code { font-size: 15px; font-weight: 600; }
-.box-items .transfer-label-code strong { font-size: 18px; font-weight: 600; }
-.box-items .transfer-label-name { font-size: 14px; }
+.box-items .transfer-label-code { font-size: 12px; font-weight: 600; }
+.box-items .transfer-label-code strong { font-size: inherit; font-weight: 600; }
+.box-items .transfer-label-name { font-size: 12px; }
  .box-items .transfer-label-name strong { font-weight: 600; }
-.box-items .transfer-label-quantity { text-align: center; font-size: 15px; }
-.box-items .transfer-label-quantity strong { font-size: 18px; }
-.box-items .transfer-label-footer { margin-top: auto; text-align: center; font-size: 17px; font-weight: 600; }
+.box-items .transfer-label-quantity { text-align: center; font-size: 12px; }
+.box-items .transfer-label-quantity strong { font-size: inherit; }
+.box-items .transfer-label-footer { margin-top: auto; text-align: center; font-size: 12px; font-weight: 600; }
 @media print {
   #transferPrintRoot .transfer-label-preview {
     box-sizing: border-box !important;
@@ -1574,11 +1574,11 @@ input[type=search] {
     overflow: hidden !important;
   }
   #transferPrintRoot .transfer-label-top { font-size: 13pt !important; font-weight: 600 !important; }
-  #transferPrintRoot .transfer-label-top strong { font-size: 15pt !important; }
-  #transferPrintRoot .transfer-label-code { font-size: 15pt !important; font-weight: 600 !important; }
-  #transferPrintRoot .transfer-label-code strong { font-size: 16pt !important; }
-  #transferPrintRoot .transfer-label-name { font-size: 10pt !important; font-weight: 600 !important; }
-  #transferPrintRoot .transfer-label-quantity { font-size: 15pt !important; font-weight: 600 !important; }
-  #transferPrintRoot .transfer-label-quantity strong { font-size: 18pt !important; }
-  #transferPrintRoot .transfer-label-footer { font-size: 15pt !important; font-weight: 600 !important; }
+  #transferPrintRoot .transfer-label-top strong { font-size: inherit !important; }
+  #transferPrintRoot .transfer-label-code { font-size: 13pt !important; font-weight: 600 !important; }
+  #transferPrintRoot .transfer-label-code strong { font-size: inherit !important; }
+  #transferPrintRoot .transfer-label-name { font-size: 13pt !important; font-weight: 600 !important; }
+  #transferPrintRoot .transfer-label-quantity { font-size: 13pt !important; font-weight: 600 !important; }
+  #transferPrintRoot .transfer-label-quantity strong { font-size: inherit !important; }
+  #transferPrintRoot .transfer-label-footer { font-size: 13pt !important; font-weight: 600 !important; }
 }
