@@ -127,18 +127,18 @@
     preview.appendChild(barcodeNumberLine);
     }
 
-    const footer = document.createElement('div');
-    footer.className = 'label-footer';
-    const createAt = document.createElement('span');
-    createAt.textContent = data.createAt || '—';
-    footer.appendChild(createAt);
     if (isLoadingStyle) {
+      const footer = document.createElement('div');
+      footer.className = 'label-footer';
+      const createAt = document.createElement('span');
+      createAt.textContent = data.createAt || '—';
+      footer.appendChild(createAt);
       const runNumber = document.createElement('span');
       runNumber.className = 'run-number';
       runNumber.textContent = '1/1';
       footer.appendChild(runNumber);
+      preview.appendChild(footer);
     }
-    preview.appendChild(footer);
 
     return preview;
     },
