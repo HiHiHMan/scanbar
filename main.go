@@ -70,6 +70,7 @@ func (p *program) run() {
 	mux.HandleFunc("GET /api/labels/search", a.searchLabels)
 	mux.HandleFunc("GET /api/label-print-list", a.labelPrintList)
 	mux.HandleFunc("POST /api/label-print-list", a.manageLabelPrintList)
+	mux.HandleFunc("POST /api/label-print-list-transfer", a.manageTransferLabelPrintList)
 	mux.Handle("GET /style/", http.StripPrefix("/style/", http.FileServer(http.Dir("style"))))
 	mux.Handle("GET /js/", http.StripPrefix("/js/", http.FileServer(http.Dir("js"))))
 	mux.Handle("GET /font/", http.StripPrefix("/font/", http.FileServer(http.Dir("font"))))
@@ -494,5 +495,57 @@ func securityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		next.ServeHTTP(w, r)
+	})
+}
+
+// manageTransferLabelPrintList handles the additional Label งานโอน category
+// without changing the existing label-print-list handler or its allowlist.
+func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	var req labelPrintListRequest
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "invalid JSON request body"})
+		return
+	}
+
+	req.Action = strings.ToLower(strings.TrimSpace(req.Action))
+	req.Barcode = strings.TrimSpace(req.Barcode)
+	req.Category = strings.TrimSpace(req.Category)
+	if req.Category != "Label งานโอน" {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "category must be Label งานโอน"})
+		return
+	}
+	switch req.Action {
+	case "insert", "delete":
+		if req.Barcode == "" {
+			writeJSON(w, http.StatusBadRequest, apiError{Error: "barcode is required"})
+			return
+		}
+	case "clearcategory":
+		// The stored procedure's delete action clears the selected category.
+	default:
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "action must be insert, delete, or clearCategory"})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	action := req.Action
+	if action == "clearcategory" {
+		action = "delete"
+	}
+	_, err := a.db.ExecContext(ctx,
+		"EXEC [dbo].[Label_prints] @Action = @p1, @Barcode = @p2, @Category = @p3",
+		action, nullableString(req.Barcode), req.Category,
+	)
+	if err != nil {
+		log.Printf("Label งานโอน action %q failed: %v", req.Action, err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "stored procedure failed; check dbo.Label_prints parameters and SQL Server logs"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "success", "action": req.Action, "barcode": req.Barcode, "category": req.Category,
 	})
 }
