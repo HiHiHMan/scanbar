@@ -305,6 +305,13 @@ func (a *app) labels(w http.ResponseWriter, r *http.Request) {
 func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 	productID := strings.TrimSpace(r.URL.Query().Get("productID"))
 	category := strings.TrimSpace(r.URL.Query().Get("category"))
+	iDate := strings.TrimSpace(r.URL.Query().Get("iDate"))
+	if category == "Label งานโอน" {
+		if _, err := time.Parse("2006-01-02", iDate); err != nil {
+			writeJSON(w, http.StatusBadRequest, apiError{Error: "iDate must use YYYY-MM-DD for Label งานโอน"})
+			return
+		}
+	}
 	if productID == "" {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "productID query parameter is required"})
 		return
@@ -314,10 +321,11 @@ func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	rows, err := a.db.QueryContext(ctx,
-		"EXEC [dbo].[Label_prints] @Action = @p1, @ProductID = @p2, @Category = @p3",
+		"EXEC [dbo].[Label_prints] @Action = @p1, @ProductID = @p2, @Category = @p3, @IDate = @p4",
 		"searchlabels",
 		productID,
 		nullableString(category),
+		nullableString(iDate),
 	)
 	if err != nil {
 		log.Printf("search labels by productID failed: %v", err)
@@ -373,12 +381,18 @@ func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) transferLabelPrintList(w http.ResponseWriter, r *http.Request) {
+	iDate := strings.TrimSpace(r.URL.Query().Get("iDate"))
+	if _, err := time.Parse("2006-01-02", iDate); err != nil {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "iDate must use YYYY-MM-DD"})
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
 	rows, err := a.db.QueryContext(ctx,
-		"EXEC [dbo].[Label_prints] @Action = @p1",
+		"EXEC [dbo].[Label_prints] @Action = @p1, @IDate = @p2",
 		"getprintlistTransfer",
+		iDate,
 	)
 	if err != nil {
 		log.Printf("read transfer label print list failed: %v", err)
@@ -389,9 +403,9 @@ func (a *app) transferLabelPrintList(w http.ResponseWriter, r *http.Request) {
 
 	data := make([]map[string]any, 0)
 	for rows.Next() {
-		var barcode, category, productID, description, wh, location sql.NullString
+		var barcode, category, iDateValue, productID, description, wh, location sql.NullString
 		var createdAt, qty any
-		if err := rows.Scan(&barcode, &category, &createdAt, &productID, &description, &wh, &location, &qty); err != nil {
+		if err := rows.Scan(&barcode, &category, &createdAt, &iDateValue, &productID, &description, &wh, &location, &qty); err != nil {
 			log.Printf("scan transfer label print list failed: %v", err)
 			writeJSON(w, http.StatusInternalServerError, apiError{Error: "failed to read a saved transfer Box item"})
 			return
@@ -400,7 +414,7 @@ func (a *app) transferLabelPrintList(w http.ResponseWriter, r *http.Request) {
 			qty = string(value)
 		}
 		data = append(data, map[string]any{
-			"Barcode": barcode.String, "Category": category.String, "CreateAt": createdAt,
+			"Barcode": barcode.String, "Category": category.String, "CreateAt": createdAt, "IDate": iDateValue.String,
 			"ProductID": productID.String, "Description": description.String,
 			"Wh": wh.String, "Location": location.String, "Qty": qty,
 		})
@@ -457,6 +471,7 @@ type labelPrintListRequest struct {
 	Barcode   string `json:"barcode"`
 	Category  string `json:"category"`
 	ProductID string `json:"productID"`
+	IDate     string `json:"iDate"`
 }
 
 func (a *app) manageLabelPrintList(w http.ResponseWriter, r *http.Request) {
@@ -619,8 +634,13 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 	req.Barcode = strings.TrimSpace(req.Barcode)
 	req.Category = strings.TrimSpace(req.Category)
 	req.ProductID = strings.TrimSpace(req.ProductID)
+	req.IDate = strings.TrimSpace(req.IDate)
 	if req.Category != "Label งานโอน" {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "category must be Label งานโอน"})
+		return
+	}
+	if _, err := time.Parse("2006-01-02", req.IDate); err != nil {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "iDate is required and must use YYYY-MM-DD"})
 		return
 	}
 	switch req.Action {
@@ -630,7 +650,7 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 			return
 		}
 	case "clearcategory":
-		// The stored procedure's delete action clears the selected category.
+		// Clear only this import date.
 	default:
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "action must be insert, delete, or clearCategory"})
 		return
@@ -643,8 +663,8 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 		action = "delete"
 	}
 	_, err := a.db.ExecContext(ctx,
-		"EXEC [dbo].[Label_prints] @Action = @p1, @Barcode = @p2, @Category = @p3, @ProductID = @p4",
-		action, nil, req.Category, nullableString(req.ProductID),
+		"EXEC [dbo].[Label_prints] @Action = @p1, @Category = @p2, @IDate = @p3, @ProductID = @p4",
+		action, req.Category, req.IDate, nullableString(req.ProductID),
 	)
 	if err != nil {
 		log.Printf("Label งานโอน action %q failed: %v", req.Action, err)
@@ -652,7 +672,7 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status": "success", "action": req.Action, "productID": req.ProductID, "category": req.Category,
+		"status": "success", "action": req.Action, "productID": req.ProductID, "category": req.Category, "iDate": req.IDate,
 	})
 }
 
