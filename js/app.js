@@ -35,6 +35,16 @@
       return Label.valueOf(row, aliases) || '—';
     },
 
+    formatCreateAt(value) {
+      if (!value) return '—';
+      const match = String(value).match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+      if (match) return [match[3], match[2], match[1]].map(part => part.padStart(2, '0')).join('/');
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return [date.getDate(), date.getMonth() + 1, date.getFullYear()]
+        .map(part => String(part).padStart(2, '0')).join('/');
+    },
+
     labelData(row) {
       return {
       location: Label.field(row, ['Location']),
@@ -44,7 +54,7 @@
       size3: Label.valueOf(row, ['PSize3']),
       description: Label.field(row, ['Description']),
       barcode: Label.valueOf(row, ['BarcodeNo', 'Barcode']),
-      createAt: Label.valueOf(row, ['CreateAt'])
+      createAt: Label.formatCreateAt(Label.valueOf(row, ['CreateAt']))
     };
     },
 
