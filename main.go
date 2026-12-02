@@ -2,6 +2,12 @@ package main
 
 import (
 	"context"
+	"archive/zip"
+	"bytes"
+	"encoding/csv"
+	"encoding/xml"
+	"io"
+	"mime/multipart"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -72,6 +78,7 @@ func (p *program) run() {
 	mux.HandleFunc("GET /api/label-print-list-transfer", a.transferLabelPrintList)
 	mux.HandleFunc("POST /api/label-print-list", a.manageLabelPrintList)
 	mux.HandleFunc("POST /api/label-print-list-transfer", a.manageTransferLabelPrintList)
+	mux.HandleFunc("POST /api/label-transfer/import", a.importTransferLabels)
 	mux.Handle("GET /style/", http.StripPrefix("/style/", http.FileServer(http.Dir("style"))))
 	mux.Handle("GET /js/", http.StripPrefix("/js/", http.FileServer(http.Dir("js"))))
 	mux.Handle("GET /font/", http.StripPrefix("/font/", http.FileServer(http.Dir("font"))))
@@ -594,4 +601,192 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status": "success", "action": req.Action, "productID": req.ProductID, "category": req.Category,
 	})
+}
+
+
+// Import CSV/XLSX into Inventory.dbo.Tbl_LabelTransfer_Prints.
+// XLSX parsing intentionally reads only the first worksheet.
+type transferImportRow struct {
+	ProductID string
+	Description string
+	Wh string
+	Location string
+	Qty string
+}
+
+func (a *app) importTransferLabels(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 25<<20)
+	if err := r.ParseMultipartForm(25 << 20); err != nil {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "file is required or exceeds 25 MB"})
+		return
+	}
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "select a CSV or XLSX file"})
+		return
+	}
+	defer file.Close()
+
+	ext := strings.ToLower(filepath.Ext(header.Filename))
+	var records [][]string
+	switch ext {
+	case ".csv":
+		records, err = parseTransferCSV(file)
+	case ".xlsx":
+		records, err = parseTransferXLSX(file, header)
+	default:
+		err = errors.New("รองรับเฉพาะไฟล์ .csv และ .xlsx")
+	}
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: err.Error()})
+		return
+	}
+	rows, err := mapTransferImportRows(records)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: err.Error()})
+		return
+	}
+	if len(rows) == 0 {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "ไม่พบแถวข้อมูลสำหรับนำเข้า"})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
+	defer cancel()
+	tx, err := a.db.BeginTx(ctx, nil)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "เริ่ม transaction ไม่สำเร็จ"})
+		return
+	}
+	defer tx.Rollback()
+	stmt, err := tx.PrepareContext(ctx, `INSERT INTO [Inventory].[dbo].[Tbl_LabelTransfer_Prints]
+		([ProductID], [Description], [Wh], [Location], [Qty])
+		VALUES (@p1, @p2, @p3, @p4, @p5)`)
+	if err != nil {
+		log.Printf("prepare transfer import failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "เตรียมคำสั่งบันทึกข้อมูลไม่สำเร็จ"})
+		return
+	}
+	defer stmt.Close()
+	for i, row := range rows {
+		if _, err := stmt.ExecContext(ctx, row.ProductID, row.Description, row.Wh, row.Location, row.Qty); err != nil {
+			log.Printf("transfer import row %d failed: %v", i+2, err)
+			writeJSON(w, http.StatusInternalServerError, apiError{Error: fmt.Sprintf("บันทึกข้อมูลแถวที่ %d ไม่สำเร็จ", i+2)})
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		log.Printf("commit transfer import failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "ยืนยันการนำเข้าข้อมูลไม่สำเร็จ"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"status":"success", "inserted":len(rows), "sheet":"first"})
+}
+
+func parseTransferCSV(src io.Reader) ([][]string, error) {
+	reader := csv.NewReader(src)
+	reader.FieldsPerRecord = -1
+	reader.LazyQuotes = true
+	reader.TrimLeadingSpace = true
+	reader.ReuseRecord = false
+	reader.Comma = ','
+	records, err := reader.ReadAll()
+	if err != nil { return nil, fmt.Errorf("อ่าน CSV ไม่สำเร็จ: %w", err) }
+	if len(records) > 0 && len(records[0]) > 0 {
+		records[0][0] = strings.TrimPrefix(records[0][0], "\\ufeff")
+	}
+	return records, nil
+}
+
+type xlsxWorkbook struct { Sheets []struct { Name string `xml:"name,attr"`; RID string `xml:"id,attr"` } `xml:"sheets>sheet"` }
+type xlsxRelationships struct { Items []struct { ID string `xml:"Id,attr"`; Target string `xml:"Target,attr"` } `xml:"Relationship"` }
+type xlsxSharedStrings struct { Items []struct { Text string `xml:"t"`; Runs []struct { Text string `xml:"t"` } `xml:"r"` } `xml:"si"` }
+type xlsxWorksheet struct { Rows []struct { Cells []struct { Ref string `xml:"r,attr"`; Type string `xml:"t,attr"`; Value string `xml:"v"`; Inline struct { Text string `xml:"t"`; Runs []struct { Text string `xml:"t"` } `xml:"r"` } `xml:"is"` } `xml:"c"` } `xml:"sheetData>row"` }
+
+func parseTransferXLSX(src multipart.File, header *multipart.FileHeader) ([][]string, error) {
+	data, err := io.ReadAll(src)
+	if err != nil { return nil, fmt.Errorf("อ่านไฟล์ XLSX ไม่สำเร็จ: %w", err) }
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil { return nil, errors.New("ไฟล์ XLSX ไม่ถูกต้อง") }
+	files := map[string]*zip.File{}
+	for _, f := range zr.File { files[path.Clean(f.Name)] = f }
+	readXML := func(name string, target any) error {
+		f := files[path.Clean(name)]
+		if f == nil { return fmt.Errorf("ไม่พบข้อมูลภายใน XLSX: %s", name) }
+		rc, e := f.Open(); if e != nil { return e }; defer rc.Close()
+		return xml.NewDecoder(rc).Decode(target)
+	}
+	var book xlsxWorkbook
+	if err := readXML("xl/workbook.xml", &book); err != nil { return nil, err }
+	if len(book.Sheets)==0 { return nil, errors.New("ไม่พบ Sheet ในไฟล์ XLSX") }
+	var rels xlsxRelationships
+	if err := readXML("xl/_rels/workbook.xml.rels", &rels); err != nil { return nil, err }
+	target := ""
+	for _, rel := range rels.Items { if rel.ID==book.Sheets[0].RID { target=rel.Target; break } }
+	if target=="" { return nil, errors.New("ไม่พบตำแหน่ง Sheet แรก") }
+	sheetPath := path.Clean(path.Join("xl", target))
+	var shared xlsxSharedStrings
+	sharedStrings := []string{}
+	if files["xl/sharedStrings.xml"] != nil {
+		if err := readXML("xl/sharedStrings.xml", &shared); err != nil { return nil, err }
+		for _, item := range shared.Items {
+			value:=item.Text; for _,run:=range item.Runs { value+=run.Text }; sharedStrings=append(sharedStrings,value)
+		}
+	}
+	var sheet xlsxWorksheet
+	if err := readXML(sheetPath, &sheet); err != nil { return nil, err }
+	out:=make([][]string,0,len(sheet.Rows))
+	for _, row := range sheet.Rows {
+		values:=[]string{}
+		for _, cell := range row.Cells {
+			col:=xlsxColumnIndex(cell.Ref)
+			for len(values)<=col { values=append(values,"") }
+			value:=cell.Value
+			switch cell.Type {
+			case "s":
+				if n,e:=strconv.Atoi(value); e==nil && n>=0 && n<len(sharedStrings) { value=sharedStrings[n] }
+			case "inlineStr":
+				value=cell.Inline.Text; for _,run:=range cell.Inline.Runs { value+=run.Text }
+			}
+			values[col]=value
+		}
+		out=append(out,values)
+	}
+	return out,nil
+}
+
+func xlsxColumnIndex(ref string) int {
+	n:=0
+	for _,r:=range ref { if r>='A' && r<='Z' { n=n*26+int(r-'A'+1) } else if r>='a' && r<='z' { n=n*26+int(r-'a'+1) } else { break } }
+	if n==0 { return 0 }; return n-1
+}
+
+func mapTransferImportRows(records [][]string) ([]transferImportRow,error) {
+	if len(records)<2 { return nil,errors.New("ไฟล์ต้องมีแถวหัวตารางและข้อมูลอย่างน้อย 1 แถว") }
+	normalize:=func(s string) string {
+		s=strings.TrimSpace(strings.TrimPrefix(s,"\\ufeff"))
+		s=strings.ToLower(s)
+		replacer:=strings.NewReplacer(" ","","_","","-","")
+		return replacer.Replace(s)
+	}
+	headers:=map[string]int{}
+	for i,h:=range records[0] { headers[normalize(h)]=i }
+	find:=func(names ...string) int { for _,name:=range names { if i,ok:=headers[normalize(name)]; ok { return i } }; return -1 }
+	columns:=[]int{
+		find("ProductID","ITEM","Product ID"),
+		find("DESCRIPTION","Description"),
+		find("STORE","Wh","Warehouse"),
+		find("location","Location"),
+		find("จำนวน","Qty","Quantity"),
+	}
+	for i,c:=range columns { if c<0 { return nil,fmt.Errorf("ไม่พบคอลัมน์ที่จำเป็น: %s",[]string{"ProductID / ITEM","Description","Wh / STORE","Location","Qty / จำนวน"}[i]) } }
+	value:=func(row []string,index int) string { if index<0||index>=len(row) { return "" }; return strings.TrimSpace(row[index]) }
+	out:=make([]transferImportRow,0,len(records)-1)
+	for _,record:=range records[1:] {
+		row:=transferImportRow{ProductID:value(record,columns[0]),Description:value(record,columns[1]),Wh:value(record,columns[2]),Location:value(record,columns[3]),Qty:value(record,columns[4])}
+		if row.ProductID==""&&row.Description==""&&row.Wh==""&&row.Location==""&&row.Qty=="" { continue }
+		if row.ProductID=="" { return nil,fmt.Errorf("พบแถวข้อมูลที่ไม่มี ProductID (แถวที่ %d)",len(out)+2) }
+		out=append(out,row)
+	}
+	return out,nil
 }
