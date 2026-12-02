@@ -244,7 +244,6 @@ BEGIN
             LP.[Barcode],
             LP.[Category],
             LP.[CreateAt],
-            LP.[IDate],
             TP.[ProductID],
             TP.[Description],
             TP.[Wh],
