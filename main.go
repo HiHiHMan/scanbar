@@ -305,12 +305,9 @@ func (a *app) labels(w http.ResponseWriter, r *http.Request) {
 func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 	productID := strings.TrimSpace(r.URL.Query().Get("productID"))
 	category := strings.TrimSpace(r.URL.Query().Get("category"))
-	iDate := strings.TrimSpace(r.URL.Query().Get("iDate"))
+	iDate := ""
 	if category == "Label งานโอน" {
-		if _, err := time.Parse("2006-01-02", iDate); err != nil {
-			writeJSON(w, http.StatusBadRequest, apiError{Error: "iDate must use YYYY-MM-DD for Label งานโอน"})
-			return
-		}
+		iDate = time.Now().Format("2006-01-02")
 	}
 	if productID == "" {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "productID query parameter is required"})
@@ -381,11 +378,7 @@ func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) transferLabelPrintList(w http.ResponseWriter, r *http.Request) {
-	iDate := strings.TrimSpace(r.URL.Query().Get("iDate"))
-	if _, err := time.Parse("2006-01-02", iDate); err != nil {
-		writeJSON(w, http.StatusBadRequest, apiError{Error: "iDate must use YYYY-MM-DD"})
-		return
-	}
+	iDate := time.Now().Format("2006-01-02")
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
@@ -401,23 +394,33 @@ func (a *app) transferLabelPrintList(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
+	columns, err := rows.Columns()
+	if err != nil {
+		log.Printf("read transfer label print list columns failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "failed to read transfer Box columns"})
+		return
+	}
 	data := make([]map[string]any, 0)
 	for rows.Next() {
-		var barcode, category, iDateValue, productID, description, wh, location sql.NullString
-		var createdAt, qty any
-		if err := rows.Scan(&barcode, &category, &createdAt, &iDateValue, &productID, &description, &wh, &location, &qty); err != nil {
+		values := make([]any, len(columns))
+		dest := make([]any, len(columns))
+		for i := range values {
+			dest[i] = &values[i]
+		}
+		if err := rows.Scan(dest...); err != nil {
 			log.Printf("scan transfer label print list failed: %v", err)
 			writeJSON(w, http.StatusInternalServerError, apiError{Error: "failed to read a saved transfer Box item"})
 			return
 		}
-		if value, ok := qty.([]byte); ok {
-			qty = string(value)
+		item := make(map[string]any, len(columns))
+		for i, column := range columns {
+			value := values[i]
+			if b, ok := value.([]byte); ok {
+				value = string(b)
+			}
+			item[column] = value
 		}
-		data = append(data, map[string]any{
-			"Barcode": barcode.String, "Category": category.String, "CreateAt": createdAt, "IDate": iDateValue.String,
-			"ProductID": productID.String, "Description": description.String,
-			"Wh": wh.String, "Location": location.String, "Qty": qty,
-		})
+		data = append(data, item)
 	}
 	if err := rows.Err(); err != nil {
 		log.Printf("iterate transfer label print list failed: %v", err)
@@ -634,13 +637,9 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 	req.Barcode = strings.TrimSpace(req.Barcode)
 	req.Category = strings.TrimSpace(req.Category)
 	req.ProductID = strings.TrimSpace(req.ProductID)
-	req.IDate = strings.TrimSpace(req.IDate)
+	req.IDate = time.Now().Format("2006-01-02")
 	if req.Category != "Label งานโอน" {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "category must be Label งานโอน"})
-		return
-	}
-	if _, err := time.Parse("2006-01-02", req.IDate); err != nil {
-		writeJSON(w, http.StatusBadRequest, apiError{Error: "iDate is required and must use YYYY-MM-DD"})
 		return
 	}
 	switch req.Action {
