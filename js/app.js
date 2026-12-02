@@ -146,6 +146,12 @@
     itemKey(row, category = '') {
       const data = Label.labelData(row);
       const rowCategory = category || Label.valueOf(row, ['Category']);
+
+      // Repack ignores CreateAt; other categories are unique per calendar date.
+      if (rowCategory === 'Label Repack') {
+        return [data.barcode, rowCategory].join('|');
+      }
+
       return [data.barcode, rowCategory, data.createAt].join('|');
     }
   };
