@@ -173,7 +173,7 @@
     state.data.forEach(row => {
       const data = Label.labelData(row);
       const tr = document.createElement('tr');
-      [data.location, data.productID, [data.size1, data.size2, data.size3].filter(Boolean).join(' × ') || '—', data.description, data.barcode || '—'].forEach(value => {
+      [data.location, data.productID, data.barcode || '—', [data.size1, data.size2, data.size3].filter(Boolean).join(' × ') || '—', data.description].forEach(value => {
         const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
       });
       const actionCell = document.createElement('td'); actionCell.className = 'add-actions';
