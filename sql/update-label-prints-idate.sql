@@ -22,6 +22,10 @@ BEGIN
 
     SET @Action = LOWER(LTRIM(RTRIM(@Action)));
 
+    -- ใช้วันที่ของ SQL Server เป็นวันที่อ้างอิงเดียวกันทุก API
+    IF @IDate IS NULL
+        SET @IDate = CONVERT(DATE, GETDATE());
+
     -- 1. สร้างข้อมูล Label ใหม่จากแหล่งข้อมูลเดิม
     IF @Action = 'builddata'
     BEGIN
