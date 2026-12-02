@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Import Label งานโอน | BarLabel</title>
-  <link rel="stylesheet" href="./style/style.css?v=20261202-17">
+  <link rel="stylesheet" href="./style/style.css?v=20261202-18">
 </head>
 <body class="transfer-import-page">
   <canvas id="dotCanvas" aria-hidden="true"></canvas>
@@ -22,7 +22,7 @@
     <section class="transfer-import-panel">
       <h2>นำเข้าข้อมูล</h2>
       <div class="transfer-import-controls">
-        <label class="transfer-file-picker" for="transferImportFile"><span class="transfer-file-picker-icon" aria-hidden="true">↑</span><span>เลือกไฟล์</span></label><span id="transferImportFileName" class="transfer-file-name">ยังไม่ได้เลือกไฟล์</span><input id="transferImportFile" class="transfer-import-native-file" type="file" accept=".csv,.xlsx">
+        <label class="transfer-file-picker" for="transferImportFile" id="transferFileDropZone" title="คลิกเลือกไฟล์ หรือวางไฟล์ CSV / XLSX ที่นี่"><span class="transfer-file-picker-icon" aria-hidden="true">↑</span><span>เลือกไฟล์</span></label><span id="transferImportFileName" class="transfer-file-name">ยังไม่ได้เลือกไฟล์ · วางไฟล์ได้</span><input id="transferImportFile" class="transfer-import-native-file" type="file" accept=".csv,.xlsx">
         <button id="transferImportButton" type="button" disabled>Import</button>
         <button id="refreshTransferRecords" type="button" class="secondary">โหลดข้อมูลใหม่</button>
       </div>
@@ -41,6 +41,6 @@
     <footer class="foot"><span class="footer-brand">BarLabel</span></footer>
   </main>
   <script src="./js/dot-background.js" defer></script>
-  <script src="./js/transfer-import.js?v=20261202-3" defer></script>
+  <script src="./js/transfer-import.js?v=20261202-4" defer></script>
 </body>
 </html>

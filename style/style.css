@@ -1686,3 +1686,62 @@ input[type=search] {
   .transfer-file-picker { width: 100%; }
   .transfer-file-name { max-width: 100%; }
 }
+
+
+/* Transfer import: clear status feedback and selected-file action cue. */
+.transfer-import-page .transfer-import-status {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid #e6d8ca;
+  border-left: 4px solid #b58a68;
+  border-radius: 9px;
+  background: #fbf7f2;
+  color: #66584f;
+  font-size: 13px;
+  font-weight: 500;
+}
+.transfer-import-page .transfer-import-status[data-state="ready"] {
+  border-color: #e8d2a8;
+  border-left-color: #c58a2d;
+  background: #fff8e9;
+  color: #8a5a12;
+}
+.transfer-import-page .transfer-import-status[data-state="success"] {
+  border-color: #b9dfc5;
+  border-left-color: #27834e;
+  background: #edf8f0;
+  color: #216b3d;
+  font-weight: 600;
+}
+.transfer-import-page .transfer-import-status[data-state="error"] {
+  border-color: #f0c995;
+  border-left-color: #d97706;
+  background: #fff4e5;
+  color: #9a5708;
+  font-weight: 600;
+}
+.transfer-import-page #transferImportButton.is-ready:not(:disabled) {
+  animation: transfer-import-pulse 1.8s ease-in-out infinite;
+}
+@keyframes transfer-import-pulse {
+  0%, 100% {
+    box-shadow: 0 2px 7px rgb(152 72 47 / 20%), 0 0 0 0 rgb(189 104 66 / 28%);
+  }
+  50% {
+    box-shadow: 0 5px 18px rgb(152 72 47 / 30%), 0 0 0 7px rgb(189 104 66 / 0%);
+  }
+}
+.transfer-file-picker.is-dragover {
+  border-color: #398568;
+  background: #edf8f0;
+  color: #24684f;
+  box-shadow: 0 0 0 3px rgb(57 133 104 / 14%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .transfer-import-page #transferImportButton.is-ready:not(:disabled) {
+    animation: none;
+    box-shadow: 0 0 0 3px rgb(189 104 66 / 16%);
+  }
+}
