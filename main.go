@@ -80,6 +80,8 @@ func (p *program) run() {
 	mux.HandleFunc("POST /api/label-print-list", a.manageLabelPrintList)
 	mux.HandleFunc("POST /api/label-print-list-transfer", a.manageTransferLabelPrintList)
 	mux.HandleFunc("POST /api/label-transfer/import", a.importTransferLabels)
+	mux.HandleFunc("GET /api/label-transfer/records", a.transferImportRecords)
+	mux.HandleFunc("GET /transfer-import", serveTransferImport)
 	mux.Handle("GET /style/", http.StripPrefix("/style/", http.FileServer(http.Dir("style"))))
 	mux.Handle("GET /js/", http.StripPrefix("/js/", http.FileServer(http.Dir("js"))))
 	mux.Handle("GET /font/", http.StripPrefix("/font/", http.FileServer(http.Dir("font"))))
@@ -524,6 +526,53 @@ func nullableString(value string) any {
 		return nil
 	}
 	return value
+}
+
+
+func (a *app) transferImportRecords(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	rows, err := a.db.QueryContext(ctx, `SELECT TOP (30)
+		[ProductID], [Description], [Wh], [Location], [Qty]
+		FROM [Inventory].[dbo].[Tbl_LabelTransfer_Prints]`)
+	if err != nil {
+		log.Printf("read transfer import records failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "อ่านข้อมูลจาก Tbl_LabelTransfer_Prints ไม่สำเร็จ"})
+		return
+	}
+	defer rows.Close()
+
+	data := make([]map[string]any, 0, 30)
+	for rows.Next() {
+		var productID, description, wh, location, qty sql.NullString
+		if err := rows.Scan(&productID, &description, &wh, &location, &qty); err != nil {
+			log.Printf("scan transfer import record failed: %v", err)
+			writeJSON(w, http.StatusInternalServerError, apiError{Error: "อ่านข้อมูลรายการไม่สำเร็จ"})
+			return
+		}
+		data = append(data, map[string]any{
+			"ProductID": productID.String,
+			"Description": description.String,
+			"Wh": wh.String,
+			"Location": location.String,
+			"Qty": qty.String,
+		})
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("iterate transfer import records failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "อ่านข้อมูลรายการไม่ครบ"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"count": len(data), "data": data})
+}
+
+func serveTransferImport(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/transfer-import" {
+		http.NotFound(w, r)
+		return
+	}
+	http.ServeFile(w, r, "transfer-import.html")
 }
 
 func serveIndex(w http.ResponseWriter, r *http.Request) {
