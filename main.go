@@ -732,10 +732,9 @@ func (a *app) importTransferLabels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	importDate := time.Now()
 	stmt, err := tx.PrepareContext(ctx, `INSERT INTO [Inventory].[dbo].[Tbl_LabelTransfer_Prints]
 		([ProductID], [Description], [Wh], [Location], [Qty], [ImportDate])
-		VALUES (@p1, @p2, @p3, @p4, @p5, @p6)`)
+		VALUES (@p1, @p2, @p3, @p4, @p5, GETDATE())`)
 	if err != nil {
 		log.Printf("prepare transfer import failed: %v", err)
 		writeJSON(w, http.StatusInternalServerError, apiError{Error: "เตรียมคำสั่งบันทึกข้อมูลไม่สำเร็จ"})
@@ -743,7 +742,7 @@ func (a *app) importTransferLabels(w http.ResponseWriter, r *http.Request) {
 	}
 	defer stmt.Close()
 	for i, row := range rows {
-		if _, err := stmt.ExecContext(ctx, row.ProductID, row.Description, row.Wh, row.Location, row.Qty, importDate); err != nil {
+		if _, err := stmt.ExecContext(ctx, row.ProductID, row.Description, row.Wh, row.Location, row.Qty); err != nil {
 			log.Printf("transfer import row %d failed: %v", i+2, err)
 			writeJSON(w, http.StatusInternalServerError, apiError{Error: fmt.Sprintf("บันทึกข้อมูลแถวที่ %d ไม่สำเร็จ", i+2)})
 			return
