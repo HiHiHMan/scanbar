@@ -542,7 +542,7 @@ input[type=checkbox] {
   box-shadow: 0 8px 28px #14264b0c;
 }
 
-.global-actions, .global-actions {
+.global-actions {
   padding: 10px;
   background: #f4f7ff;
   border: 1px solid #dbe5ff;
@@ -1512,95 +1512,5 @@ input[type=search] {
   .box-items .queue-item.print-target .label-preview--loading .label-footer {
     margin-top: auto !important;
     margin-bottom: 0 !important;
-  }
-}
-
-
-
-/* Shared layout: keep action bars and result tables identical across every Box. */
-@media screen {
-  .global-actions {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 8px;
-    width: 100%;
-    margin: 0;
-    padding: 10px;
-    border: 1px solid #ecd2ba;
-    border-radius: 13px;
-    background: linear-gradient(135deg, #fff8ed 0%, #f8e8d8 100%);
-  }
-
-  .global-actions > button {
-    box-sizing: border-box;
-    flex: 1 1 150px;
-    min-width: 0;
-    min-height: 40px;
-    height: 40px;
-    margin: 0;
-    padding: 9px 12px;
-    font-size: 13px;
-    line-height: 1.2;
-  }
-
-  .global-actions > .queue-count {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    min-height: 40px;
-    margin: 0;
-    padding: 0 8px;
-    white-space: nowrap;
-  }
-
-  .table-wrap {
-    box-sizing: border-box;
-    display: block;
-    width: 100%;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    overflow-x: auto;
-    border: 1px solid #e4e9f2;
-    border-radius: 12px;
-    background: #fff;
-  }
-
-  .table-wrap > .results-table {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 850px;
-    margin: 0;
-    border-collapse: collapse;
-    border-spacing: 0;
-  }
-
-  .table-wrap > .results-table th,
-  .table-wrap > .results-table td {
-    padding: 12px 13px;
-    margin: 0;
-    vertical-align: middle;
-  }
-}
-
-@media screen and (max-width: 760px) {
-  .global-actions {
-    width: 100%;
-  }
-
-  .global-actions > button {
-    flex: 1 1 140px;
-  }
-}
-
-@media screen and (max-width: 420px) {
-  .global-actions > .queue-count {
-    flex: 1 1 100%;
-    justify-content: flex-start;
   }
 }
