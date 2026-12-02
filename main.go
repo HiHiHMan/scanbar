@@ -709,6 +709,15 @@ func (a *app) importTransferLabels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+
+	// Replace the previous import set atomically: if any insert fails,
+	// the transaction rollback restores the old rows.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM [Inventory].[dbo].[Tbl_LabelTransfer_Prints]`); err != nil {
+		log.Printf("clear transfer import records failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "ลบข้อมูลเดิมก่อนนำเข้าไม่สำเร็จ"})
+		return
+	}
+
 	stmt, err := tx.PrepareContext(ctx, `INSERT INTO [Inventory].[dbo].[Tbl_LabelTransfer_Prints]
 		([ProductID], [Description], [Wh], [Location], [Qty])
 		VALUES (@p1, @p2, @p3, @p4, @p5)`)
