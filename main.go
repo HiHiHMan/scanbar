@@ -694,7 +694,7 @@ func parseTransferCSV(src io.Reader) ([][]string, error) {
 	records, err := reader.ReadAll()
 	if err != nil { return nil, fmt.Errorf("อ่าน CSV ไม่สำเร็จ: %w", err) }
 	if len(records) > 0 && len(records[0]) > 0 {
-		records[0][0] = strings.TrimPrefix(records[0][0], "\\ufeff")
+		records[0][0] = strings.TrimPrefix(records[0][0], "\ufeff")
 	}
 	return records, nil
 }
@@ -765,7 +765,7 @@ func xlsxColumnIndex(ref string) int {
 func mapTransferImportRows(records [][]string) ([]transferImportRow,error) {
 	if len(records)<2 { return nil,errors.New("ไฟล์ต้องมีแถวหัวตารางและข้อมูลอย่างน้อย 1 แถว") }
 	normalize:=func(s string) string {
-		s=strings.TrimSpace(strings.TrimPrefix(s,"\\ufeff"))
+		s=strings.TrimSpace(strings.TrimPrefix(s,"\ufeff"))
 		s=strings.ToLower(s)
 		replacer:=strings.NewReplacer(" ","","_","","-","")
 		return replacer.Replace(s)
