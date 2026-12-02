@@ -1551,7 +1551,7 @@ input[type=search] {
 .box-items .transfer-label-name { font-size: 9px; }
  .box-items .transfer-label-name strong { font-weight: 600; }
 .box-items .transfer-label-quantity { text-align: center; font-size: 9px; }
-.box-items .transfer-label-quantity strong { font-size: 11px; }
+.box-items .transfer-label-quantity strong { font-size: 11px; margin-inline: 4px; }
 .box-items .transfer-label-footer { margin-top: 0; text-align: center; font-size: 9px; font-weight: 600; }
 .box-items .transfer-label-footer strong { font-size: inherit !important; font-weight: inherit; }
 @media print {
