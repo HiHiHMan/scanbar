@@ -21,6 +21,9 @@ section.innerHTML='<div class="section-heading box-heading"><div><h2 id="box4Tit
 grid.appendChild(section);
 const $=id=>document.getElementById(id), state={items:[],results:[],selected:new Set(),request:0};
 const input=$('search4'), searchBtn=$('searchButton4'), tbody=$('searchResults4'), box=$('box4'), updated=$('updated');
+const importFile=$('transferImportFile'), importButton=$('transferImportButton'), importStatus=$('transferImportStatus');
+importButton.addEventListener('click',()=>importFile.click());
+importFile.addEventListener('change',async()=>{const file=importFile.files?.[0];if(!file)return;importButton.disabled=true;importStatus.textContent='กำลังนำเข้าข้อมูล…';try{const body=new FormData();body.append('file',file);const result=await request('/api/label-transfer/import',{method:'POST',body});await load();importStatus.textContent=`นำเข้าสำเร็จ ${result.inserted} รายการ`;updated.textContent=`นำเข้ารายการ Label งานโอน ${result.inserted} รายการแล้ว`;}catch(e){importStatus.textContent='นำเข้าไม่สำเร็จ: '+e.message;}finally{importButton.disabled=false;importFile.value='';}});
 ['printSelected4','printBox4','clearBox4','searchButton4','clearSearch4'].forEach((id,i)=>setIcon($(id),['printer','layers','trash','search','x'][i],['พิมพ์ที่เลือก','พิมพ์ทั้งหมด','ล้าง Box','ค้นหา','ล้าง'][i]));
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 function val(row,names){for(const n of names){const k=Object.keys(row||{}).find(x=>norm(x)===norm(n));if(k&&row[k]!=null&&String(row[k]).trim())return String(row[k]).trim();}return '';}
