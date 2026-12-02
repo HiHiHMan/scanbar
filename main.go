@@ -69,6 +69,7 @@ func (p *program) run() {
 	mux.HandleFunc("GET /api/labels", a.labels)
 	mux.HandleFunc("GET /api/labels/search", a.searchLabels)
 	mux.HandleFunc("GET /api/label-print-list", a.labelPrintList)
+	mux.HandleFunc("GET /api/label-print-list-transfer", a.transferLabelPrintList)
 	mux.HandleFunc("POST /api/label-print-list", a.manageLabelPrintList)
 	mux.HandleFunc("POST /api/label-print-list-transfer", a.manageTransferLabelPrintList)
 	mux.Handle("GET /style/", http.StripPrefix("/style/", http.FileServer(http.Dir("style"))))
@@ -293,6 +294,7 @@ func (a *app) labels(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 	productID := strings.TrimSpace(r.URL.Query().Get("productID"))
+	category := strings.TrimSpace(r.URL.Query().Get("category"))
 	if productID == "" {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "productID query parameter is required"})
 		return
@@ -302,9 +304,10 @@ func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	rows, err := a.db.QueryContext(ctx,
-		"EXEC [dbo].[Label_prints] @Action = @p1, @ProductID = @p2",
+		"EXEC [dbo].[Label_prints] @Action = @p1, @ProductID = @p2, @Category = @p3",
 		"searchlabels",
 		productID,
+		nullableString(category),
 	)
 	if err != nil {
 		log.Printf("search labels by productID failed: %v", err)
@@ -359,6 +362,47 @@ func (a *app) searchLabels(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (a *app) transferLabelPrintList(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	rows, err := a.db.QueryContext(ctx,
+		"EXEC [dbo].[Label_prints] @Action = @p1",
+		"getprintlistTransfer",
+	)
+	if err != nil {
+		log.Printf("read transfer label print list failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "failed to read saved transfer Box items"})
+		return
+	}
+	defer rows.Close()
+
+	data := make([]map[string]any, 0)
+	for rows.Next() {
+		var barcode, category, productID, description, wh, location sql.NullString
+		var createdAt, qty any
+		if err := rows.Scan(&barcode, &category, &createdAt, &productID, &description, &wh, &location, &qty); err != nil {
+			log.Printf("scan transfer label print list failed: %v", err)
+			writeJSON(w, http.StatusInternalServerError, apiError{Error: "failed to read a saved transfer Box item"})
+			return
+		}
+		if value, ok := qty.([]byte); ok {
+			qty = string(value)
+		}
+		data = append(data, map[string]any{
+			"Barcode": barcode.String, "Category": category.String, "CreateAt": createdAt,
+			"ProductID": productID.String, "Description": description.String,
+			"Wh": wh.String, "Location": location.String, "Qty": qty,
+		})
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("iterate transfer label print list failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiError{Error: "failed while reading saved transfer Box items"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"count": len(data), "data": data})
+}
+
 func (a *app) labelPrintList(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
@@ -399,9 +443,10 @@ func (a *app) labelPrintList(w http.ResponseWriter, r *http.Request) {
 }
 
 type labelPrintListRequest struct {
-	Action   string `json:"action"`
-	Barcode  string `json:"barcode"`
-	Category string `json:"category"`
+	Action    string `json:"action"`
+	Barcode   string `json:"barcode"`
+	Category  string `json:"category"`
+	ProductID string `json:"productID"`
 }
 
 func (a *app) manageLabelPrintList(w http.ResponseWriter, r *http.Request) {
@@ -513,14 +558,15 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 	req.Action = strings.ToLower(strings.TrimSpace(req.Action))
 	req.Barcode = strings.TrimSpace(req.Barcode)
 	req.Category = strings.TrimSpace(req.Category)
+	req.ProductID = strings.TrimSpace(req.ProductID)
 	if req.Category != "Label งานโอน" {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: "category must be Label งานโอน"})
 		return
 	}
 	switch req.Action {
 	case "insert", "delete":
-		if req.Barcode == "" {
-			writeJSON(w, http.StatusBadRequest, apiError{Error: "barcode is required"})
+		if req.ProductID == "" {
+			writeJSON(w, http.StatusBadRequest, apiError{Error: "productID is required"})
 			return
 		}
 	case "clearcategory":
@@ -537,8 +583,8 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 		action = "delete"
 	}
 	_, err := a.db.ExecContext(ctx,
-		"EXEC [dbo].[Label_prints] @Action = @p1, @Barcode = @p2, @Category = @p3",
-		action, nullableString(req.Barcode), req.Category,
+		"EXEC [dbo].[Label_prints] @Action = @p1, @Barcode = @p2, @Category = @p3, @ProductID = @p4",
+		action, nil, req.Category, nullableString(req.ProductID),
 	)
 	if err != nil {
 		log.Printf("Label งานโอน action %q failed: %v", req.Action, err)
@@ -546,6 +592,6 @@ func (a *app) manageTransferLabelPrintList(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status": "success", "action": req.Action, "barcode": req.Barcode, "category": req.Category,
+		"status": "success", "action": req.Action, "productID": req.ProductID, "category": req.Category,
 	})
 }
