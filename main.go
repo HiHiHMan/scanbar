@@ -15,6 +15,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"path"
 	"os"
 	"path/filepath"
 	"strconv"
