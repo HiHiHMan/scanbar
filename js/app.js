@@ -143,9 +143,10 @@
     return preview;
     },
 
-    itemKey(row) {
+    itemKey(row, category = '') {
       const data = Label.labelData(row);
-    return [data.location, data.productID, data.barcode].join('|');
+      const rowCategory = category || Label.valueOf(row, ['Category']);
+      return [data.barcode, rowCategory, data.createAt].join('|');
     }
   };
 
@@ -177,7 +178,7 @@
         const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
       });
       const actionCell = document.createElement('td'); actionCell.className = 'add-actions';
-      const exists = boxes[boxIndex].some(item => Label.itemKey(item) === Label.itemKey(row));
+      const exists = boxes[boxIndex].some(item => Label.itemKey(item) === Label.itemKey(row, boxNames[boxIndex]));
       const button = document.createElement('button'); button.type = 'button';
       button.className = exists ? 'secondary mini-button added-button' : 'mini-button add-button';
       Icons.setButtonIcon(button, exists ? 'check' : 'plus', exists ? 'เพิ่มแล้ว' : 'เพิ่มลง ' + boxNames[boxIndex]); button.disabled = exists;
@@ -216,7 +217,7 @@
 
   const Boxes = {
     async addToBox(row, boxIndex) {
-      if (boxes[boxIndex].some(item => Label.itemKey(item) === Label.itemKey(row))) return;
+      if (boxes[boxIndex].some(item => Label.itemKey(item) === Label.itemKey(row, boxNames[boxIndex]))) return;
     const barcode = Label.valueOf(row, ['BarcodeNo', 'Barcode']);
     if (!barcode) {
       updated.textContent = 'ไม่สามารถเพิ่มได้: รายการนี้ไม่มี Barcode';
