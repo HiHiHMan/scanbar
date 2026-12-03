@@ -31,13 +31,36 @@
     return '';
     },
 
+    itemKey(row) {
+      const barcode = Label.valueOf(row, ['BarcodeNo', 'Barcode']);
+      const category = Label.valueOf(row, ['Category']);
+      const createAt = Label.valueOf(row, ['CreateAt']).slice(0, 10);
+
+      // ใช้ key เดียวกับเงื่อนไขข้อมูลซ้ำ: Repack ไม่สนวันที่
+      if (barcode && category) {
+        return JSON.stringify([
+          category,
+          barcode,
+          category === 'Label Repack' ? '' : createAt
+        ]);
+      }
+
+      // สำรองกรณีข้อมูลไม่มี Barcode
+      return JSON.stringify([
+        category,
+        Label.valueOf(row, ['ProductID']),
+        Label.valueOf(row, ['Location']),
+        createAt
+      ]);
+    },
+
     field(row, aliases) {
       return Label.valueOf(row, aliases) || '—';
     },
 
     formatCreateAt(value) {
       if (!value) return '—';
-      const match = String(value).match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+      const match = String(value).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (match) return [match[3], match[2], match[1]].map(part => part.padStart(2, '0')).join('/');
       const date = new Date(value);
       if (Number.isNaN(date.getTime())) return String(value);
