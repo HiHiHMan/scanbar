@@ -144,15 +144,17 @@
     },
 
     itemKey(row, category = '') {
-      const data = Label.labelData(row);
+      // Barcode is the stored key in Tbl_Label_PrintList; do not prefer BarcodeNo.
+      const barcode = Label.valueOf(row, ['Barcode', 'BarcodeNo']);
       const rowCategory = category || Label.valueOf(row, ['Category']);
+      const createAt = Label.valueOf(row, ['CreateAt']).slice(0, 10);
 
-      // Repack ignores CreateAt; other categories are unique per calendar date.
+      // Repack ignores date; all other categories (including Label งานโอน) use calendar date.
       if (rowCategory === 'Label Repack') {
-        return [data.barcode, rowCategory].join('|');
+        return [barcode, rowCategory].join('|');
       }
 
-      return [data.barcode, rowCategory, data.createAt].join('|');
+      return [barcode, rowCategory, createAt].join('|');
     }
   };
 
@@ -234,7 +236,7 @@
   const Boxes = {
     async addToBox(row, boxIndex) {
       if (boxes[boxIndex].some(item => Label.itemKey(item) === Label.itemKey(row, boxNames[boxIndex]))) return;
-    const barcode = Label.valueOf(row, ['BarcodeNo', 'Barcode']);
+    const barcode = Label.valueOf(row, ['Barcode', 'BarcodeNo']);
     if (!barcode) {
       updated.textContent = 'ไม่สามารถเพิ่มได้: รายการนี้ไม่มี Barcode';
       return;
