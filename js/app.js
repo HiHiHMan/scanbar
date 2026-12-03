@@ -143,18 +143,20 @@
     return preview;
     },
 
-    itemKey(row, category = '') {
-      // Barcode is the stored key in Tbl_Label_PrintList; do not prefer BarcodeNo.
+    isAlreadyAdded(items, row, category) {
       const barcode = Label.valueOf(row, ['Barcode', 'BarcodeNo']);
-      const rowCategory = category || Label.valueOf(row, ['Category']);
       const createAt = Label.valueOf(row, ['CreateAt']).slice(0, 10);
 
-      // Repack ignores date; all other categories (including Label งานโอน) use calendar date.
-      if (rowCategory === 'Label Repack') {
-        return [barcode, rowCategory].join('|');
-      }
+      if (!barcode || !category) return false;
 
-      return [barcode, rowCategory, createAt].join('|');
+      return items.some(item => {
+        const itemBarcode = Label.valueOf(item, ['Barcode', 'BarcodeNo']);
+        const itemCategory = Label.valueOf(item, ['Category']);
+        const itemCreateAt = Label.valueOf(item, ['CreateAt']).slice(0, 10);
+
+        if (itemBarcode !== barcode || itemCategory !== category) return false;
+        return category === 'Label Repack' || itemCreateAt === createAt;
+      });
     }
   };
 
@@ -186,7 +188,7 @@
         const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
       });
       const actionCell = document.createElement('td'); actionCell.className = 'add-actions';
-      const exists = boxes[boxIndex].some(item => Label.itemKey(item) === Label.itemKey(row, boxNames[boxIndex]));
+      const exists = Label.isAlreadyAdded(boxes[boxIndex], row, boxNames[boxIndex]);
       const button = document.createElement('button'); button.type = 'button';
       button.className = exists ? 'secondary mini-button added-button' : 'mini-button add-button';
       Icons.setButtonIcon(button, exists ? 'check' : 'plus', exists ? 'เพิ่มแล้ว' : 'เพิ่มลง ' + boxNames[boxIndex]); button.disabled = exists;
@@ -235,7 +237,7 @@
 
   const Boxes = {
     async addToBox(row, boxIndex) {
-      if (boxes[boxIndex].some(item => Label.itemKey(item) === Label.itemKey(row, boxNames[boxIndex]))) return;
+      if (Label.isAlreadyAdded(boxes[boxIndex], row, boxNames[boxIndex])) return;
     const barcode = Label.valueOf(row, ['Barcode', 'BarcodeNo']);
     if (!barcode) {
       updated.textContent = 'ไม่สามารถเพิ่มได้: รายการนี้ไม่มี Barcode';
